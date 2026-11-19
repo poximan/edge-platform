@@ -11,6 +11,7 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, send_file
 from loguru import logger as androguard_logger
 from src.time_provider import PresentationLogFormatter, time_provider
+from src.publication_policy import PublicationPolicy
 
 
 androguard_logger.remove()
@@ -100,6 +101,7 @@ class MetadataCache:
 
 
 metadata_cache = MetadataCache()
+publication_policy = PublicationPolicy()
 
 
 def repository_path(app_name: str) -> Path:
@@ -117,6 +119,7 @@ def published_apps() -> list[str]:
         if entry.is_dir()
         and APP_NAME_PATTERN.fullmatch(entry.name) is not None
         and (entry / "app.apk").is_file()
+        and publication_policy.allows(entry / "app.apk")
     )
 
 
@@ -146,7 +149,7 @@ def release(app_name: str):
         apk_path = repository_path(app_name)
     except ValueError as error:
         return jsonify({"code": "INVALID_APP_NAME", "message": str(error)}), 400
-    if not apk_path.is_file():
+    if not apk_path.is_file() or not publication_policy.allows(apk_path):
         return jsonify({"code": "APK_NOT_FOUND", "message": "No hay un APK publicado"}), 404
     try:
         response = jsonify(metadata_cache.current(app_name, apk_path).response())
@@ -163,7 +166,7 @@ def download(app_name: str):
         apk_path = repository_path(app_name)
     except ValueError as error:
         return jsonify({"code": "INVALID_APP_NAME", "message": str(error)}), 400
-    if not apk_path.is_file():
+    if not apk_path.is_file() or not publication_policy.allows(apk_path):
         return jsonify({"code": "APK_NOT_FOUND", "message": "No hay un APK publicado"}), 404
     response = send_file(
         apk_path,

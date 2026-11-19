@@ -1,0 +1,12 @@
+<resources>
+    <string name="broker_credentials_title">Acceso MQTT de este dispositivo</string>
+    <string name="broker_credentials_hint">Solicitá al administrador credenciales propias del dispositivo con los permisos necesarios.</string>
+    <string name="broker_credentials_uri">Servidor TLS (ssl://host:puerto)</string>
+    <string name="broker_credentials_user">Usuario</string>
+    <string name="broker_credentials_password">Contraseña</string>
+    <string name="broker_credentials_save">Guardar acceso</string>
+    <string name="broker_credentials_cancel">Cancelar</string>
+    <string name="broker_credentials_error">No se pudo guardar el acceso. Revisá servidor TLS, usuario y contraseña.</string>
+    <string name="broker_credentials_unreadable">No se pudo leer el acceso guardado. Volvé a configurarlo.</string>
+    <string name="broker_credentials_configure">Configurar acceso MQTT</string>
+</resources>

@@ -6,4 +6,7 @@ COPY --chown=1000:1000 web-connection-observer/src /app/src
 ENV PYTHONPATH=/app PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER 1000:1000
 EXPOSE 8092
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8092/health', timeout=3).close()"]
+
 CMD ["python", "-m", "src.main"]

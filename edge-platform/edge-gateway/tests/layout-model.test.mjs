@@ -28,6 +28,14 @@ test("cookie local con caducidad, sin sesión ni disposición de otro cliente", 
     assert.throws(() => readLayoutCookie("servicoop_portal_layout=broken", systems));
 });
 
+test("agrega productos nuevos al final de la disposición guardada", () => {
+    const saved = { version: 1, rows: [["e", "a"], ["b", "d", "c"]] };
+    const cookie = layoutCookie(saved, systems, true).split(";")[0];
+    assert.deepEqual(readLayoutCookie(cookie, [...systems, "eltipo"]), {
+        version: 1, rows: [["e", "a"], ["b", "d", "c"], ["eltipo"]],
+    });
+});
+
 test("rechaza duplicados, filas vacías, cuatro columnas y productos desconocidos", () => {
     for (const rows of [[["a", "b", "c", "d"], ["e"]], [["a", "b"], ["c", "d"], []],
         [["a", "b"], ["c", "d"], ["x"]], [["a", "b"], ["c", "d"], ["a"]]]) {

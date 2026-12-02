@@ -6,6 +6,7 @@
     {"id":"reportespiolis","label":"reportespiolis","prefix":"/reporte/","pages":{}},
     {"id":"alarmero","label":"Alarmero","prefix":"/alarmero/","pages":{}},
     {"id":"kite-cat","label":"kite-cat","prefix":"/kite-cat/","pages":{}},
+    {"id":"eltipo","label":"eltipo","prefix":"/eltipo/","pages":{"topology":"Topología","devices":"Dispositivos"}},
     {"id":"chatcheto","label":"Chatcheto","prefix":"/chatcheto/","pages":{"chats":"Conversaciones","dashboard":"Indicadores","business":"Negocio","system":"Sistema","bkr-gis":"Broker GIS","bkr-movil":"Broker móvil","gis":"GIS","diffusion":"Difusión","known_events":"Eventos conocidos"}},
     {"id":"server-metrics","label":"Métricas server","prefix":"/recursos/","pages":{"resources":"Consumo de recursos","clients":"Clientes"}}
   ]

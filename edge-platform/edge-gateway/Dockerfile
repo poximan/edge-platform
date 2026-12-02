@@ -32,4 +32,7 @@ EXPOSE 8080 8081
 
 USER 1000:1000
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/gateway-health', timeout=3).close()"]
+
 ENTRYPOINT ["/app/docker-entrypoint.sh"]

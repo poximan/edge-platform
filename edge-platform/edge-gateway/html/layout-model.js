@@ -18,7 +18,13 @@ export function readLayoutCookie(cookies, systems) {
     const cookie = cookies.split(";").map(part => part.trim()).find(part => part.startsWith(COOKIE_NAME + "="));
     if (!cookie) return null;
     try {
-        return validateLayout(JSON.parse(decodeURIComponent(cookie.slice(COOKIE_NAME.length + 1))), systems);
+        const candidate = JSON.parse(decodeURIComponent(cookie.slice(COOKIE_NAME.length + 1)));
+        // Al aparecer productos nuevos, conservar las filas que ya eligio el cliente.
+        const entries = Array.isArray(candidate?.rows) ? candidate.rows.flat() : [];
+        const included = systems.filter(system => entries.includes(system));
+        const layout = validateLayout(candidate, included);
+        const added = systems.filter(system => !included.includes(system));
+        return { version: layout.version, rows: [...layout.rows, ...added.map(system => [system])] };
     } catch {
         throw new Error("La cookie de disposición no es válida; se muestra el orden predeterminado");
     }

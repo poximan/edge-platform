@@ -17,7 +17,7 @@ services:
       artifact-repository:
         condition: service_started
       edge-auth:
-        condition: service_started
+        condition: service_healthy
       resource-monitor:
         condition: service_started
         restart: true
@@ -42,7 +42,7 @@ services:
       dockerfile: tls-terminator/Dockerfile
     depends_on:
       edge-gateway:
-        condition: service_started
+        condition: service_healthy
     environment:
       ACME_DOMAIN: ${ACME_DOMAIN:-comunicaciones.servicoop.com.ar}
       EDGE_LAN_IP: ${EDGE_LAN_IP:?Completar IP LAN de acceso HTTPS}
@@ -151,7 +151,7 @@ services:
       dockerfile: resource-monitor/Dockerfile
     depends_on:
       docker-metrics-proxy:
-        condition: service_started
+        condition: service_healthy
     environment:
       DOCKER_METRICS_URL: http://docker-metrics-proxy:2375
       SAMPLE_INTERVAL_SECONDS: "60"
@@ -208,7 +208,7 @@ networks:
   edge:
     name: servicoop-edge-net
   metrics:
-    name: platform-resource-net
+    name: servicoop-docker-metrics-net
     internal: true
 
 volumes:

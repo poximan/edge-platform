@@ -50,6 +50,10 @@ def main():
             return
 
         def do_GET(self):
+            if self.path == '/health':
+                self.send_response(204)
+                self.end_headers()
+                return
             if self.path != '/api/v1/connections':
                 self.send_error(404)
                 return

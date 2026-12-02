@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repositorio de artefactos</title>
+</head>
+<body>
+  <h1>Artefactos publicados</h1>
+  {% for group, filenames in groups %}
+    <section>
+      <h2>{{ group }}</h2>
+      <ul>
+        {% for filename in filenames %}
+          <li><a href="{{ url_for('download', group=group, filename=filename) }}">{{ filename }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% else %}
+    <p>No hay artefactos publicados.</p>
+  {% endfor %}
+</body>
+</html>

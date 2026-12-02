@@ -10,7 +10,7 @@ Plataforma compartida de Servicoop. El único despliegue es
 | `tls-terminator` | Terminación TLS y gestión automática de certificados | `80/443` |
 | `edge-platform/edge-gateway` | Autorización y ruteo HTTP declarativo | interno |
 | `edge-platform/edge-auth` | Sesión firmada y modo protegido | interno |
-| `artifact-repository` | APK y metadata verificable | `/repo/*` |
+| `artifact-repository` | Catálogo de descargas y metadata verificable de APK | `/repo/*` |
 | `frontend-foundation` | Componentes y estilos de build web | sin runtime |
 | `resource-monitor` | Métricas server: recursos y registro de clientes web | `/recursos/`, protegido |
 | `web-connection-observer` | Sockets TCP de entrada HTTP/HTTPS | privado, espacio de red de TLS |
@@ -40,6 +40,9 @@ las elimina. El gateway comunica la URI original a edge-auth, que normaliza la
 ruta antes de elegir la sesión; ni el formulario ni un encabezado del navegador
 deciden el alcance de autorización. La primera visita al landing sigue vigente.
 
+`/eltipo/` requiere la sesión protegida general y abre el monitor de The Dude
+en `products/eltipo`. El gateway deniega las consultas a `/eltipo/api/` sin sesión.
+
 La disposición del landing se puede editar sin autenticarse, con arrastre o
 mediante «Mover». Admite de uno a tres productos por fila; en pantallas de hasta
 720 px se apilan respetando el orden elegido. `layout-model.js` valida las filas
@@ -48,7 +51,7 @@ y Secure en HTTPS). Cada navegador conserva su preferencia; no existe un orden
 compartido en edge-auth ni un endpoint para persistirlo en el servidor. La
 cookie no concede permisos para entrar a servicios protegidos.
 
-Las ocho tarjetas de acceso son ahora controles completos: botones nativos
+Las tarjetas de acceso son controles completos: botones nativos
 para accesos con autenticación y enlaces nativos para accesos directos. No hay
 controles «Abrir» dentro de las tarjetas. `product-tiles.js` valida la secuencia
 de pulsación y liberación sobre la misma tarjeta; cancela al soltar afuera,
@@ -73,6 +76,12 @@ desplegarse después de `platform`. Solo se conectan servicios publicados por el
 gateway. Los quick tunnels pertenecen a los productos y son conexiones salientes.
 
 ## Artefactos
+
+`GET /repo/` lista las carpetas y archivos publicables que encuentra en el volumen
+en ese momento. Para publicar un archivo, colocar el binario en
+`artifact-repository/volumes/repository/{grupo}/{archivo}` y actualizar la página.
+La descarga se sirve por `/repo/{grupo}/{archivo}`. El catálogo y las reglas de
+publicación se describen en [el README de artifact-repository](artifact-repository/README.md).
 
 `artifact-repository/volumes/repository/{app}/app.apk` se sirve como:
 

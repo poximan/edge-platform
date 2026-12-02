@@ -3,11 +3,14 @@ import json
 import re
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 
 DOCKER_SOCKET = "/var/run/docker.sock"
 CONTAINER_STATS = re.compile(r"^/containers/([a-f0-9]{12,64})/stats$")
+CHAT_CONTAINER = re.compile(r"^/v1/chatcheto/containers/([a-f0-9]{64})$")
+PROJECT_LABEL = "com.docker.compose.project"
+CHAT_FILTER = urlencode({"all": 1, "filters": json.dumps({"label": [f"{PROJECT_LABEL}=chatcheto"]})})
 
 
 class UnixConnection(http.client.HTTPConnection):
@@ -76,6 +79,20 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json(503, {"status": "DOWN", "error": str(error)})
             return
 
+        chat_container = CHAT_CONTAINER.fullmatch(self.path)
+        if self.path == "/v1/chatcheto/containers" or chat_container is not None:
+            try:
+                if chat_container is None:
+                    status, body, _ = docker_get(f"/containers/json?{CHAT_FILTER}")
+                    if status != 200:
+                        raise RuntimeError(f"Docker devolvio HTTP {status}")
+                    self.send_json(200, {"ids": [item["Id"] for item in json.loads(body)]})
+                else:
+                    self.chatcheto_metrics(chat_container[1])
+            except (OSError, RuntimeError, ValueError, KeyError, http.client.HTTPException) as error:
+                self.send_json(502, {"error": "docker_no_disponible", "detail": str(error)})
+            return
+
         path = allowed_path(self.path)
         if path is None:
             self.send_json(403, {"error": "endpoint_no_permitido"})
@@ -91,6 +108,34 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
+
+    def chatcheto_metrics(self, container_id: str) -> None:
+        status, body, _ = docker_get(f"/containers/{container_id}/json?size=1")
+        if status == 404:
+            self.send_json(404, {"error": "contenedor_no_disponible"})
+            return
+        if status != 200:
+            raise RuntimeError(f"Docker devolvio HTTP {status}")
+        container = json.loads(body)
+        labels = container["Config"].get("Labels") or {}
+        if labels.get(PROJECT_LABEL) != "chatcheto":
+            self.send_json(404, {"error": "contenedor_no_disponible"})
+            return
+        state = container["State"]
+        stats = None
+        if state["Running"]:
+            code, body, _ = docker_get(f"/containers/{container_id}/stats?stream=false")
+            if code == 200:
+                value = json.loads(body)
+                stats = {key: value.get(key) for key in ("cpu_stats", "precpu_stats", "memory_stats")}
+        self.send_json(200, {
+            "name": container["Name"].lstrip("/"),
+            "status": state["Status"],
+            "health": state.get("Health", {}).get("Status"),
+            "restart_count": container["RestartCount"],
+            "size_rw": container.get("SizeRw"),
+            "stats": stats,
+        })
 
     def do_POST(self) -> None:
         self.send_json(405, {"error": "metodo_no_permitido"})

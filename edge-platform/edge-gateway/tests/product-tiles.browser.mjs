@@ -11,6 +11,7 @@ const products = [
   { label: "Entrar a lechuza-server en modo protegido", target: "/lechu/", form: "protected" },
   { label: "Abrir alarmero", target: "/alarmero/", form: "alarmero" },
   { label: "Abrir kite-cat", target: "/kite-cat/", form: "protected" },
+  { label: "Abrir eltipo", target: "/eltipo/", form: "protected" },
   { label: "Abrir chatcheto", target: "/chatcheto/", form: "chatcheto" },
 ];
 const errors = [];
@@ -39,8 +40,8 @@ async function prepare(page) {
 async function home(page) {
   await page.goto(`${origin}/`);
   await page.locator(".layout-row").first().waitFor();
-  assert.equal(await page.locator("#mode-choice .card").count(), 8);
-  assert.equal(await page.locator("[data-product-tile]").count(), 8);
+  assert.equal(await page.locator("#mode-choice .card").count(), products.length);
+  assert.equal(await page.locator("[data-product-tile]").count(), products.length);
   assert.equal(await page.locator("[data-product-tile] button, [data-product-tile] a").count(), 0);
 }
 

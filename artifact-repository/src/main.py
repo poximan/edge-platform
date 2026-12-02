@@ -1,15 +1,14 @@
 import hashlib
-import html
 import logging
 import os
-import re
 import sys
 import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, send_file
+from flask import Flask, Response, abort, jsonify, render_template, send_file
 from loguru import logger as androguard_logger
+from src.catalog import ArtifactCatalog
 from src.time_provider import PresentationLogFormatter, time_provider
 from src.publication_policy import PublicationPolicy
 
@@ -20,7 +19,6 @@ androguard_logger.add(sys.stderr, level="ERROR")
 from androguard.core.apk import APK
 
 
-APP_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 REPOSITORY_ROOT = Path(os.environ.get("REPOSITORY_ROOT", "/repository")).resolve()
 CONTRACT_VERSION = 1
 UPDATE_MAX_OMISSIONS = int(os.environ["APK_UPDATE_MAX_OMISSIONS"])
@@ -41,7 +39,7 @@ class ReleaseMetadata:
     size_bytes: int
     content_hash: str
     modified_at: str
-    signature: tuple[int, int]
+    signature: tuple[int, int, int, int]
 
     def response(self) -> dict:
         return {
@@ -65,7 +63,7 @@ class MetadataCache:
 
     def current(self, app_name: str, apk_path: Path) -> ReleaseMetadata:
         stat = apk_path.stat()
-        signature = (stat.st_mtime_ns, stat.st_size)
+        signature = (stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
         with self._lock:
             cached = self._metadata.get(app_name)
             if cached is not None and cached.signature == signature:
@@ -101,26 +99,7 @@ class MetadataCache:
 
 
 metadata_cache = MetadataCache()
-publication_policy = PublicationPolicy()
-
-
-def repository_path(app_name: str) -> Path:
-    if APP_NAME_PATTERN.fullmatch(app_name) is None:
-        raise ValueError("Nombre de aplicacion invalido")
-    return REPOSITORY_ROOT / app_name / "app.apk"
-
-
-def published_apps() -> list[str]:
-    if not REPOSITORY_ROOT.is_dir():
-        return []
-    return sorted(
-        entry.name
-        for entry in REPOSITORY_ROOT.iterdir()
-        if entry.is_dir()
-        and APP_NAME_PATTERN.fullmatch(entry.name) is not None
-        and (entry / "app.apk").is_file()
-        and publication_policy.allows(entry / "app.apk")
-    )
+catalog = ArtifactCatalog(REPOSITORY_ROOT, PublicationPolicy())
 
 
 @app.get("/health")
@@ -130,26 +109,16 @@ def health():
 
 @app.get("/repo/")
 def index():
-    links = "\n".join(
-        f'<li><a href="/repo/{html.escape(app_name)}/app.apk">{html.escape(app_name)}</a></li>'
-        for app_name in published_apps()
-    )
-    document = f"""<!doctype html>
-<html lang="es">
-<head><meta charset="utf-8"><title>Repositorio de aplicaciones</title></head>
-<body><h1>Aplicaciones publicadas</h1><ul>{links}</ul></body>
-</html>
-"""
-    return Response(document, mimetype="text/html")
+    document = render_template("catalog.html", groups=catalog.groups())
+    return Response(document, headers={"Cache-Control": "no-store"}, mimetype="text/html")
 
 
 @app.get("/repo/<app_name>/release")
 def release(app_name: str):
-    try:
-        apk_path = repository_path(app_name)
-    except ValueError as error:
-        return jsonify({"code": "INVALID_APP_NAME", "message": str(error)}), 400
-    if not apk_path.is_file() or not publication_policy.allows(apk_path):
+    if not catalog.valid_group(app_name):
+        return jsonify({"code": "INVALID_APP_NAME", "message": "Nombre de aplicacion invalido"}), 400
+    apk_path = catalog.lookup(app_name, "app.apk")
+    if apk_path is None:
         return jsonify({"code": "APK_NOT_FOUND", "message": "No hay un APK publicado"}), 404
     try:
         response = jsonify(metadata_cache.current(app_name, apk_path).response())
@@ -160,21 +129,25 @@ def release(app_name: str):
         return jsonify({"code": "INVALID_APK", "message": "El APK publicado no cumple el contrato"}), 500
 
 
-@app.get("/repo/<app_name>/app.apk")
-def download(app_name: str):
-    try:
-        apk_path = repository_path(app_name)
-    except ValueError as error:
-        return jsonify({"code": "INVALID_APP_NAME", "message": str(error)}), 400
-    if not apk_path.is_file() or not publication_policy.allows(apk_path):
-        return jsonify({"code": "APK_NOT_FOUND", "message": "No hay un APK publicado"}), 404
+@app.get("/repo/<group>/<filename>")
+def download(group: str, filename: str):
+    apk_release = filename == "app.apk"
+    if apk_release and not catalog.valid_group(group):
+        return jsonify({"code": "INVALID_APP_NAME", "message": "Nombre de aplicacion invalido"}), 400
+    file = catalog.lookup(group, filename)
+    if file is None:
+        if apk_release:
+            return jsonify({"code": "APK_NOT_FOUND", "message": "No hay un APK publicado"}), 404
+        abort(404)
+    is_apk = file.suffix.lower() == ".apk"
     response = send_file(
-        apk_path,
-        mimetype="application/vnd.android.package-archive",
+        file,
+        mimetype="application/vnd.android.package-archive" if is_apk else "application/octet-stream",
         as_attachment=True,
-        download_name=f"{app_name}.apk",
+        download_name=f"{group}.apk" if apk_release else filename,
         conditional=True,
         max_age=0,
     )
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
     return response

@@ -120,9 +120,12 @@ class ClientsService:
             active = [item for item in connections if item['ip'] == ip]
             navigation = []
             for identifier, visit in client['navigation'].items():
-                product = self.catalog.by_id[identifier]
+                product = self.catalog.by_id.get(identifier)
+                if product is None:
+                    continue
                 navigation.append({**visit, 'id': identifier, 'label': product['label'],
-                                   'pages': [{'id': name, 'label': product['pages'][name]} for name in visit['pages']]})
+                                   'pages': [{'id': name, 'label': product['pages'][name]}
+                                             for name in visit['pages'] if name in product['pages']]})
             rows.append({'ip': ip, 'alias': client['alias'], 'hostname': client['hostname'],
                          'identification': identifications.get(ip),
                          'network': 'Internet' if ipaddress.ip_address(ip).is_global else 'LAN / privada',

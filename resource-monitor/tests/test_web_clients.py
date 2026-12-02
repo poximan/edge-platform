@@ -175,6 +175,27 @@ class WebClientsTests(unittest.TestCase):
             ClientsStorage(self.path, self.catalog)
         self.assertEqual(self.path.read_text(), '{roto')
 
+    def test_catalog_removals_preserve_landing_and_stored_visits(self):
+        ip = '192.0.2.10'
+        visit = {'attempted': True, 'entered': True, 'pages': ['services']}
+        navigation = {
+            'eltipo': {**visit, 'pages': ['services', 'devices']},
+            'removed-product': visit,
+        }
+        self.path.write_text(json.dumps({'version': 1, 'clients': {ip: {
+            'alias': 'Oficina', 'hostname': None, 'landing_seen': True, 'navigation': navigation,
+        }}}))
+
+        self.service.store = ClientsStorage(self.path, self.catalog)
+        self.assertTrue(self.service.store.known(ip))
+        row = self.service.snapshot()['clients'][0]
+        self.assertEqual(row['alias'], 'Oficina')
+        self.assertEqual(row['navigation'], [{
+            **visit, 'id': 'eltipo', 'label': 'eltipo', 'pages': [{'id': 'devices', 'label': 'Dispositivos'}],
+        }])
+        self.service.store.alias(ip, 'Recepción')
+        self.assertEqual(json.loads(self.path.read_text())['clients'][ip]['navigation'], navigation)
+
     def test_assets_apis_and_query_strings_are_not_navigation_nodes(self):
         self.assertIsNone(self.catalog.page('/lechu/api/caudalimetros'))
         self.assertIsNone(self.catalog.page('/kite-cat/assets/main.js'))

@@ -26,11 +26,10 @@ class ClientsStorage:
                         or not isinstance(client.get('navigation'), dict)
                         or 'hostname' not in client or not isinstance(client['hostname'], (str, type(None)))):
                     raise ValueError('Contrato de cliente invalido')
-                for identifier, visit in client['navigation'].items():
-                    if (identifier not in catalog.by_id or not isinstance(visit, dict)
-                            or not isinstance(visit.get('attempted'), bool)
+                for visit in client['navigation'].values():
+                    if (not isinstance(visit, dict) or not isinstance(visit.get('attempted'), bool)
                             or not isinstance(visit.get('entered'), bool) or not isinstance(visit.get('pages'), list)
-                            or any(page not in catalog.by_id[identifier]['pages'] for page in visit['pages'])):
+                            or any(not isinstance(page, str) for page in visit['pages'])):
                         raise ValueError('Arbol de navegacion invalido')
             self.clients = data['clients']
 

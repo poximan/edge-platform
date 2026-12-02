@@ -15,4 +15,7 @@ ENV PYTHONPATH=/app \
 EXPOSE 2375
 
 USER 1000:1000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:2375/health', timeout=3).close()"]
+
 CMD ["python", "-m", "src.main"]

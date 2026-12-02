@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import http from "node:http";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 
@@ -18,17 +17,9 @@ const routes = [
   ["/chatcheto-bkr-movil-api/", "chatcheto-broker-movil:4950", true],
   ["/chatcheto-gis-api/", "chatcheto-adapter-gis:4700", true],
 ];
-const chatest = process.env.CHATEST_PUBLIC_DIR;
 const server = http.createServer((request, response) => {
   if (!["GET", "HEAD"].includes(request.method)) return response.writeHead(405).end();
   const path = new URL(request.url, "http://localhost").pathname;
-  if (chatest && (path === "/chatest/" || (path === "/styles.css" && request.headers.referer?.includes("/chatest/")))) {
-    const html = path === "/chatest/";
-    let body = readFileSync(`${chatest}/${html ? "index.html" : "styles.css"}`, "utf8");
-    // Solo distribucion del panel de carga; no ejecuta inyecciones de trafico.
-    if (html) body = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-    return response.writeHead(200, { "content-type": html ? "text/html" : "text/css" }).end(body);
-  }
   const [prefix, host, strip] = routes.find(([prefix]) => path.startsWith(prefix)) ??
     ["/", "platform-edge-gateway:8081", false];
   const target = new URL(strip ? request.url.slice(prefix.length - 1) : request.url, `http://${host}`);
@@ -49,8 +40,7 @@ const server = http.createServer((request, response) => {
 await new Promise(resolve => server.listen(9090, "127.0.0.1", resolve));
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const products = [["landing", "/"], ["recursos", "/recursos/"], ["lechu", "/lechu/exemys"],
-  ["alarmero", "/alarmero/"], ["kite-cat", "/kite-cat/"], ["moto-tester", "/moto-tester/"], ["chatcheto", "/chatcheto/"],
-  ...(chatest ? [["chatest", "/chatest/"]] : [])]
+  ["alarmero", "/alarmero/"], ["kite-cat", "/kite-cat/"], ["moto-tester", "/moto-tester/"], ["chatcheto", "/chatcheto/"]]
   .filter(([name]) => !process.env.SPACING_PRODUCTS || process.env.SPACING_PRODUCTS.split(",").includes(name));
 const results = [];
 try {

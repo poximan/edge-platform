@@ -40,6 +40,9 @@ public|exact|/kite-cat|redirect:/kite-cat/|-|public|-|-
 public|exact|/kite-cat/logo.png|kite-cat-web:8080|preserve|public|static|-
 public|prefix|/kite-cat/api/|kite-cat-web:8080|preserve|protected-deny|standard|-
 public|prefix|/kite-cat/|kite-cat-web:8080|preserve|protected-redirect|static|-
+public|exact|/eltipo|redirect:/eltipo/|-|public|-|-
+public|prefix|/eltipo/api/|eltipo-web:8080|preserve|protected-deny|standard|-
+public|prefix|/eltipo/|eltipo-web:8080|preserve|protected-redirect|standard|-
 
 afondo.internal|exact|/health|afondo-central-server:8080|preserve|public|standard|-
 afondo.internal|exact|/api/admin/events|afondo-central-server:8080|strip|public|sse|-

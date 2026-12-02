@@ -47,8 +47,8 @@ sin ensanchar la pagina. Los dialogos conservan espacio respecto de la ventana
 y relleno interior tambien en movil. Los paneles sin relleno deben declararlo
 en el componente, en lugar de anular silenciosamente el padding con CSS local.
 
-Los frontends React consumen esta base como dependencia de build. El landing,
-el monitor de recursos y Chatest copian los mismos `tokens.css` y `base.css` a
+Los frontends React consumen esta base como dependencia de build. El landing
+y el monitor de recursos copian los mismos `tokens.css` y `base.css` a
 sus imagenes: no mantienen otra escala espacial ni dependen de un servidor CSS.
 
 ## Componentes

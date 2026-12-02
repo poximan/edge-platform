@@ -31,4 +31,7 @@ EXPOSE 8085
 
 USER 1000:1000
 
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/health', timeout=3).close()"]
+
 CMD ["gunicorn", "--bind", "0.0.0.0:8085", "--workers", "2", "--threads", "2", "--access-logfile", "-", "src.main:app"]
